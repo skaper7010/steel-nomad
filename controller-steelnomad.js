@@ -24,6 +24,8 @@ function clearAhead(x, y, a) {
   return passable(x + cx * FP * 1.5, y + cy * FP * 1.5) && passable(x + cx * FP * 3, y + cy * FP * 3);
 }
 function steerTowards(u, goal, speedFrac) {
+  // already at the goal: hold position (angleTo(same point) is 0 = east — never steer "towards yourself")
+  if (distT(u.x, u.y, goal[0], goal[1]) < 0.3) return { throttle: 0, steer: 0 };
   let want = angleTo(u.x, u.y, goal[0], goal[1]);
   const offsets = [0, 205, -205, 410, -410, 683, -683, 1024, -1024, 1365, -1365, 2048, -2048];
   let picked = false;
