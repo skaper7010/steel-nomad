@@ -163,7 +163,8 @@ globalThis.controller = {
           if (focus) g = [focus.x, focus.y];
           else if (goal) g = goal;
           else g = [Math.round(map.width / 2 * FP), Math.round(map.height / 2 * FP)];
-          if (near && nd < 9) g = [u.x * 2 - near.x, u.y * 2 - near.y];
+          if (near && nd < 17) g = [u.x * 2 - near.x, u.y * 2 - near.y]; // scout AA reaches 18: stay out
+          else if (near && nd < 22) g = [u.x, u.y]; // hover at ~20 tiles, still spotting (sensor 36)
           Object.assign(order, steerTowards(u, g, 1));
         } else {
           // mbt / scout: go stand on the objective
@@ -184,10 +185,15 @@ globalThis.controller = {
       if (o.canMove && near) {
         const gun = spec.gun;
         if (u.kind === "missile") {
-          const tgt = focus || near;
+          // save the 6 rounds: only lock targets worth a 70 dmg missile (skip scouts/drones unless alone)
+          let tgt = focus || near;
+          if (focus && kindValue(focus.kind) < 3) tgt = near;
+          if (kindValue(tgt.kind) < 3 && o.contacts.length > 1) tgt = null;
+          if (!tgt) { orders.push(order); continue; }
           order.target = tgt.id;
+          const td = distT(u.x, u.y, tgt.x, tgt.y);
           if (u.reload === 0 && u.lockTarget === tgt.id && u.lockTicks >= (gun.lockTicks || 40) && u.ammo !== 0
-              && nd >= (gun.minRange || 0) / FP && nd <= gun.maxRange / FP) {
+              && td >= (gun.minRange || 0) / FP && td <= gun.maxRange / FP) {
             order.fire = true;
           }
         } else if (gun && gun.mode === "indirect") {
